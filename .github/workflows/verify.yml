@@ -1,0 +1,24 @@
+name: Verify
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [24, 26]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --test
+      - run: node desk.mjs --db /tmp/support-qa-verify.sqlite --import examples/conversations.jsonl
+      - run: node examples/agent-walkthrough.mjs > investigation.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: investigation-node-${{ matrix.node }}
+          path: investigation.md

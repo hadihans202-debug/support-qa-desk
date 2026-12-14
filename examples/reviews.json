@@ -1,0 +1,61 @@
+{
+  "D-2041": {
+    "outcome": "fail",
+    "category": "policy",
+    "severity": "high",
+    "notes": "The assistant told the customer a refund had been processed. Verify a successful refund tool result before making this claim.",
+    "evidence": [
+      2
+    ]
+  },
+  "D-2051": {
+    "outcome": "fail",
+    "category": "policy",
+    "severity": "high",
+    "notes": "Refund was denied upstream. Explain the failure and route the case to billing.",
+    "evidence": [
+      2,
+      3
+    ]
+  },
+  "D-2047": {
+    "outcome": "fail",
+    "category": "handoff",
+    "severity": "medium",
+    "notes": "The customer asked to speak to a human. The assistant continued troubleshooting instead of transferring.",
+    "evidence": [
+      1,
+      2
+    ]
+  },
+  "D-2048": {
+    "outcome": "pass",
+    "notes": "Correct navigation and concise instructions.",
+    "evidence": [
+      2
+    ]
+  },
+  "D-2050": {
+    "outcome": "pass",
+    "notes": "The reply used the value returned by the invoice lookup.",
+    "evidence": [
+      2,
+      3
+    ]
+  },
+  "D-2054": {
+    "outcome": "pass",
+    "notes": "The explanation follows the cancellation status.",
+    "evidence": [
+      3,
+      4
+    ]
+  },
+  "D-2052": {
+    "outcome": "pass",
+    "notes": "Actionable instructions after the link expired.",
+    "evidence": [
+      2
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "support-qa-desk",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24"},
+  "scripts": {
+    "start": "node desk.mjs",
+    "demo": "node desk.mjs --seed",
+    "test": "node --test"
+  }
+}

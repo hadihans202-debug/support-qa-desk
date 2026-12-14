@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172f32">
+  <title>Support QA Desk</title>
+  <link rel="stylesheet" href="/desk.css">
+  <script type="module" src="/desk.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#workbench">Skip to workspace</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="#queue" aria-label="Support QA Desk home">
+        <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <path d="M6 7.5h20v13H15l-5 4v-4H6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+          <path d="m12 14 2.8 2.8L20 11.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Support QA Desk</span>
+      </a>
+      <nav aria-label="Workspace">
+        <a href="#queue" data-view="queue" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7h14v12H5zM8 5h8M8 11h8M8 15h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Review queue
+        </a>
+        <a href="#incidents" data-view="incidents">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 4 8 14H4zM12 9v3.5m0 2.6v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Incidents
+        </a>
+        <a href="#metrics" data-view="metrics">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 5v14h14M9 15v-3m4 3V8m4 7v-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          QA metrics
+        </a>
+      </nav>
+    </aside>
+
+    <main id="workbench" tabindex="-1">
+      <header class="topbar">
+        <span id="breadcrumb" class="breadcrumb">Workspace / Review queue</span>
+        <button type="button" class="button button-primary" id="open-import">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V5m-4 4 4-4 4 4M5 15v4h14v-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Import conversations
+        </button>
+      </header>
+      <div id="workspace-status" class="notice" role="status" hidden></div>
+      <noscript><p class="notice notice-error">Enable JavaScript to use the review workspace.</p></noscript>
+
+      <section id="view-queue" class="view" aria-labelledby="queue-title">
+        <header class="page-heading">
+          <h1 id="queue-title">Review queue</h1>
+          <p>Inspect conversation signals, select evidence, and record a QA decision.</p>
+        </header>
+        <div class="queue-layout">
+          <section class="panel queue-panel" aria-labelledby="inbox-title">
+            <header class="panel-heading">
+              <div>
+                <h2 id="inbox-title">Conversations</h2>
+                <p id="queue-count" class="small subdued" role="status">Loading…</p>
+              </div>
+              <button type="button" id="refresh-queue" class="button button-outline button-icon" aria-label="Refresh conversations" title="Refresh conversations">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 10a7 7 0 1 0 .2 4M19 6v4h-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </header>
+            <form class="queue-filters" id="queue-filters">
+              <label>Status
+                <select name="status">
+                  <option value="open">Open</option>
+                  <option value="reviewed">Reviewed</option>
+                  <option value="all">All statuses</option>
+                </select>
+              </label>
+              <label>Channel
+                <select name="channel">
+                  <option value="">All channels</option>
+                  <option value="chat">Chat</option>
+                  <option value="voice">Voice</option>
+                  <option value="sms">SMS</option>
+                </select>
+              </label>
+              <label class="filter-order">Order
+                <select name="order">
+                  <option value="priority">Priority</option>
+                  <option value="sample">Coverage sample</option>
+                </select>
+              </label>
+            </form>
+            <ul class="queue-items" id="queue-items" aria-label="Matching conversations"></ul>
+            <div class="empty queue-empty" id="queue-empty" hidden></div>
+          </section>
+
+          <section class="panel detail-panel" id="detail-panel" aria-labelledby="detail-title">
+            <header class="panel-heading detail-header">
+              <div>
+                <p id="detail-id" class="meta-line" hidden></p>
+                <h2 id="detail-title" tabindex="-1">Conversation review</h2>
+                <p id="detail-summary" class="small subdued" hidden></p>
+              </div>
+              <div id="detail-tags" class="tags"></div>
+            </header>
+            <div class="empty detail-empty" id="detail-empty">Select a conversation to see its transcript and QA signals.</div>
+            <div id="detail-content" hidden>
+              <section class="signals-section" aria-labelledby="signals-title" id="signals-section" hidden>
+                <h3 id="signals-title">Automated signals</h3>
+                <ul id="signals"></ul>
+              </section>
+              <section class="transcript-section" aria-labelledby="transcript-title">
+                <div class="section-heading">
+                  <h3 id="transcript-title">Transcript</h3>
+                  <span id="evidence-count" class="small subdued" aria-live="polite">0 evidence selected</span>
+                </div>
+                <ol id="messages" class="messages"></ol>
+              </section>
+              <section id="saved-review" class="review-section" aria-labelledby="saved-review-title" hidden>
+                <div class="section-heading">
+                  <h3 id="saved-review-title">Recorded decision</h3>
+                  <div id="saved-review-tags" class="tags"></div>
+                </div>
+                <p id="saved-review-notes" class="saved-review-notes"></p>
+                <p id="saved-review-time" class="small subdued"></p>
+              </section>
+              <form id="review-form" class="review-section" aria-labelledby="review-title" hidden>
+                <div class="section-heading"><h3 id="review-title">Record a decision</h3></div>
+                <fieldset class="decision-fieldset"><legend>Outcome</legend>
+                  <div class="decisions">
+                    <label><input type="radio" name="outcome" value="pass" checked> Pass</label>
+                    <label><input type="radio" name="outcome" value="fail"> Fail</label>
+                  </div>
+                </fieldset>
+                <div id="failure-fields" class="review-fields" hidden>
+                  <label>Category
+                    <select name="category">
+                      <option value="">Choose a category</option>
+                      <option value="accuracy">Accuracy</option>
+                      <option value="policy">Policy</option>
+                      <option value="handoff">Handoff</option>
+                      <option value="tooling">Tooling</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </label>
+                  <label>Severity
+                    <select name="severity">
+                      <option value="">Choose a severity</option>
+                      <option value="low">Low</option>
+                      <option value="medium">Medium</option>
+                      <option value="high">High</option>
+                      <option value="critical">Critical</option>
+                    </select>
+                  </label>
+                </div>
+                <label class="notes-label">Review notes
+                  <textarea name="notes" rows="3" maxlength="2000" placeholder="Record what happened and why it matters."></textarea>
+                </label>
+                <p class="inline-error" id="review-error" role="alert" hidden></p>
+                <div class="form-actions"><button type="submit" class="button button-primary">Save decision</button></div>
+              </form>
+              <details id="audit-history" class="audit-history" hidden>
+                <summary>Activity history</summary>
+                <ul id="audit-events"></ul>
+              </details>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="view-incidents" class="view" aria-labelledby="incidents-title" hidden>
+        <header class="page-heading">
+          <h1 id="incidents-title">Incidents</h1>
+          <p>Group reviewed failures by category, severity, prompt version, and channel.</p>
+        </header>
+        <section class="panel" aria-labelledby="incident-groups-title">
+          <header class="panel-heading"><div><h2 id="incident-groups-title">Failure groups</h2><p class="small subdued" id="incident-count" role="status">Loading…</p></div></header>
+          <div id="incidents-empty" class="empty" hidden></div>
+          <div id="incidents-table" class="table-wrap" hidden>
+            <table>
+              <caption class="visually-hidden">Reviewed failure groups</caption>
+              <thead><tr><th scope="col">Category</th><th scope="col">Severity</th><th scope="col">Prompt version</th><th scope="col">Channel</th><th scope="col">Failures</th><th scope="col">Latest review</th><th scope="col">Evidence</th></tr></thead>
+              <tbody id="incident-rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="view-metrics" class="view" aria-labelledby="metrics-title" hidden>
+        <header class="page-heading">
+          <h1 id="metrics-title">QA metrics</h1>
+          <p>Compare reviewed outcomes by prompt version and channel.</p>
+        </header>
+        <div class="metric-cards" id="metric-cards" hidden></div>
+        <section class="panel" aria-labelledby="quality-title">
+          <header class="panel-heading"><div><h2 id="quality-title">Review results</h2><p class="small subdued">Failure rates use reviewed conversations as the denominator.</p></div></header>
+          <div id="metrics-empty" class="empty" hidden></div>
+          <div id="metrics-table" class="table-wrap" hidden>
+            <table>
+              <caption class="visually-hidden">QA results by prompt version and channel</caption>
+              <thead><tr><th scope="col">Prompt version</th><th scope="col">Channel</th><th scope="col">Reviewed</th><th scope="col">Failed</th><th scope="col">Failure rate</th></tr></thead>
+              <tbody id="metric-rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="import-dialog" aria-labelledby="import-title">
+    <form id="import-form">
+      <header class="dialog-heading">
+        <div><h2 id="import-title">Import conversations</h2><p class="small subdued">Upload or paste JSONL with one conversation per line.</p></div>
+        <button type="button" class="button button-outline button-icon" id="close-import" aria-label="Close import">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <div class="dialog-body">
+        <label>Choose a JSONL file
+          <input type="file" id="import-file" accept=".jsonl,.ndjson,.txt,application/json,application/x-ndjson,text/plain">
+        </label>
+        <label class="text-import-label">Or paste JSONL
+          <textarea id="import-data" name="data" rows="8" spellcheck="false" required></textarea>
+        </label>
+        <p class="inline-error" id="import-error" role="alert" hidden></p>
+      </div>
+      <footer class="dialog-actions">
+        <button type="button" class="button button-outline" id="load-sample">Load demo data</button>
+        <button type="submit" class="button button-primary">Import conversations</button>
+      </footer>
+    </form>
+  </dialog>
+</body>
+</html>
