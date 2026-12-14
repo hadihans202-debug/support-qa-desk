@@ -27,6 +27,18 @@ node desk.mjs --db data/team-review.sqlite --import examples/conversations.jsonl
 
 You can also import JSONL in the browser. Every line represents one transcript. Imports are transactional. Reimporting identical conversations skips them. Reusing an ID with changed content rejects the batch and keeps earlier reviews intact.
 
+## Reuse reviewed failures
+
+In **Incidents**, choose **Export JSONL** on a group to download every matching failure, newest first. **Export Markdown** gives a shorter brief with up to 25 cases. To fetch all reviewed chat failures while the desk runs, use
+
+```sh
+curl "http://127.0.0.1:3840/api/incidents/cases.jsonl?channel=chat" -o failures.jsonl
+```
+
+The endpoint accepts optional `category`, `severity`, `channel` and `promptVersion` filters. Each line contains schema version 1, the local conversation ID, channel, prompt version, verdict, category, severity, reviewer notes, review time and cited messages with their original line numbers. Source IDs and uncited messages stay in SQLite. Review the text for sensitive details before sharing.
+
+Use these findings to design regression cases. For example, turn a reported refund claim into a test that checks for a successful tool result before confirming a refund. The export contains partial transcripts and uses a different schema from the conversation importer.
+
 ## Investigate with a tool-calling model
 
 Set `OPENAI_API_KEY` and `SUPPORT_QA_MODEL` in the shell. Use a model that supports function calling through the Responses API. Running the following command explicitly sends your question and the evidence selected by the tools to OpenAI.

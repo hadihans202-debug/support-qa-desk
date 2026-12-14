@@ -178,7 +178,19 @@ test('metrics use reviewed conversations as the denominator and evidence export 
   assert.throws(() => store.exportIncident({ channel: 'voice' }), hasStatus(404, /No reviewed failures/));
 });
 
-test('HTTP import, stale-review handling, incident grouping, and Markdown export work end to end', async (context) => {
+test('case export includes every matching failure beyond the 25-case brief limit', (context) => {
+  const store = memoryStore(context);
+  store.importRecords(Array.from({ length: 28 }, (_, i) =>
+    intake(conversation('case-' + i, { channel: i === 27 ? 'sms' : 'chat' }))));
+  for (const { id } of store.queue()) {
+    store.saveReview(id, id === 1 ? { version: 1, outcome: 'pass', evidence: [] } : failure());
+  }
+  const cases = store.reviewedCases({ channel: 'chat' });
+  assert.deepEqual(Array.from(cases, (row) => row.conversationId), Array.from({ length: 26 }, (_, i) => 27 - i));
+  assert.equal(store.exportIncident({ channel: 'chat' }).conversations.length, 25);
+});
+
+test('HTTP import, stale-review handling, grouping and both incident exports work end to end', async (context) => {
   const store = createStore(':memory:', clock);
   const errors = [];
   const server = createDeskServer(store, { onError: (error) => errors.push(error) }).listen(0, '127.0.0.1');
@@ -219,5 +231,21 @@ test('HTTP import, stale-review handling, incident grouping, and Markdown export
   assert.match(markdown, /#2 assistant: I have issued your refund/);
   assert.doesNotMatch(markdown, /no bearing/);
   assert.ok(!markdown.includes(email) && !markdown.includes(phone));
+  const path = '/api/incidents/cases.jsonl';
+  assert.equal((await call(path + '?channel=sms')).status, 404);
+  assert.equal((await call(path + '?severity=unknown')).status, 422);
+  const output = await call(path + '?category=accuracy&severity=high&channel=chat&promptVersion=support-v1');
+  assert.equal(output.status, 200);
+  assert.match(output.headers.get('content-disposition'), /attachment.*\.jsonl/);
+  assert.equal(output.headers.get('cache-control'), 'no-store');
+  const text = await output.text();
+  assert.ok(text.endsWith('\n'));
+  assert.ok(!text.includes(email) && !text.includes(phone));
+  assert.doesNotMatch(text, /no bearing|staging-qa|call-01/);
+  assert.deepEqual(JSON.parse(text), {
+    schema: 1, conversationId: id, channel: 'chat', promptVersion: 'support-v1', outcome: 'fail',
+    category: 'accuracy', severity: 'high', notes: 'Contact details were [email] and [number].',
+    reviewedAt: date, evidence: store.detail(id).messages.slice(0, 2),
+  });
   assert.deepEqual(errors, []);
 });

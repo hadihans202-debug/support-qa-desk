@@ -219,5 +219,19 @@ export function createStore(filename, { now = () => new Date() } = {}) {
     return { total, conversations: ids.map(({ id }) => detail(id)) };
   }
 
-  return { importRecords, detail, demoConversation, saveReview, queue, incidents, metrics, exportIncident, close: () => db.close() };
+  function reviewedCases(filter) {
+    const { sql, params } = incidentFilter(filter);
+    // Freeze membership before streaming, without retaining full transcripts.
+    const ids = db.prepare(`SELECT c.id FROM reviews r JOIN conversations c
+      ON c.id = r.conversation_id ${sql} ORDER BY r.reviewed_at DESC,c.id DESC`).all(...params);
+    if (!ids.length) throw new RequestError(404, 'No reviewed failures match this incident');
+    return ids.values().map(({ id }) => {
+      const { channel, promptVersion, messages, review } = detail(id);
+      const { evidence, ...decision } = review;
+      return { schema: 1, conversationId: id, channel, promptVersion, ...decision,
+        evidence: messages.filter(({ index }) => evidence.includes(index)) };
+    });
+  }
+
+  return { importRecords, detail, demoConversation, saveReview, queue, incidents, metrics, exportIncident, reviewedCases, close: () => db.close() };
 }

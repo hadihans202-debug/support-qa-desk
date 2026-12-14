@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { pipeline } from 'node:stream/promises';
 import { readFile } from 'node:fs/promises';
 import { RequestError } from './errors.mjs';
 import { parseJsonl } from './intake.mjs';
@@ -102,6 +103,15 @@ export function createDeskServer(store, { onError = console.error } = {}) {
         if (url.pathname === '/api/metrics') return json(response, 200, { rows: store.metrics() });
         if (url.pathname === '/api/incidents') {
           return json(response, 200, { items: store.incidents(incidentQuery(url.searchParams)) });
+        }
+        if (url.pathname === '/api/incidents/cases.jsonl') {
+          const cases = store.reviewedCases(incidentQuery(url.searchParams));
+          response.writeHead(200, { ...securityHeaders,
+            'content-type': 'application/x-ndjson; charset=utf-8',
+            'content-disposition': 'attachment; filename="support-qa-failures.jsonl"',
+          });
+          await pipeline(cases.map((item) => JSON.stringify(item) + '\n'), response);
+          return;
         }
         if (url.pathname === '/api/incidents/export') {
           const report = store.exportIncident(incidentQuery(url.searchParams));

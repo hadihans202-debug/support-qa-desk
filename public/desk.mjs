@@ -374,7 +374,11 @@ async function loadIncidents() {
       const download = element('a', 'Export Markdown', 'text-action');
       download.href = '/api/incidents/export?' + new URLSearchParams(fields);
       download.download = '';
-      actions.append(download);
+      const cases = element('a', 'Export JSONL', 'text-action');
+      cases.href = '/api/incidents/cases.jsonl?' + new URLSearchParams(fields);
+      cases.download = '';
+      cases.title = 'All reviewed failures in this group, with cited messages only';
+      actions.append(download, cases);
       const actionCell = element('td');
       actionCell.append(actions);
       row.append(category, severity, element('td', incident.promptVersion), element('td', title(incident.channel)),
